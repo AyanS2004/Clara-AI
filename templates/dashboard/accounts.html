@@ -1,0 +1,303 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Accounts - Clara AI{% endblock %}
+{% block page_title %}Accounts{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="flex items-center justify-between mb-6 animate-slide-up">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Account Management</h1>
+        <p class="text-slate-600 dark:text-slate-400">View and manage client account configurations</p>
+    </div>
+    <button onclick="refreshAccounts()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg gradient-primary text-white font-medium shadow-lg shadow-primary-500/25 transition-all btn-shine">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        Refresh
+    </button>
+</div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-1">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center">
+                <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-slate-900 dark:text-white" data-count-up="{{ accounts|length }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Total Accounts</p>
+            </div>
+        </div>
+    </div>
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-2">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-info flex items-center justify-center">
+                <i data-lucide="file-text" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-cyan-500" data-count-up="{{ v1_count }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">V1 Configs</p>
+            </div>
+        </div>
+    </div>
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-3">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-success flex items-center justify-center">
+                <i data-lucide="file-check" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-emerald-500" data-count-up="{{ v2_count }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">V2 Configs</p>
+            </div>
+        </div>
+    </div>
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
+                <i data-lucide="git-compare" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-amber-500" data-count-up="{{ changelog_count }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Changelogs</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Accounts Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for account in accounts %}
+    <div class="card-hover glass rounded-2xl overflow-hidden animate-slide-up">
+        <div class="p-6">
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center text-white font-bold text-lg">
+                        {{ account.company_name[0] if account.company_name else account.account_id[0] }}
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-slate-900 dark:text-white">{{ account.company_name or account.account_id }}</h3>
+                        <p class="text-sm text-slate-500">{{ account.account_id }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Version Badges -->
+            <div class="flex items-center gap-2 mb-4">
+                {% if account.has_v1 %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-400">
+                    V1 Available
+                </span>
+                {% endif %}
+                {% if account.has_v2 %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
+                    V2 Available
+                </span>
+                {% endif %}
+                {% if account.has_changelog %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">
+                    Changelog
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Quick Info -->
+            <div class="space-y-2 mb-4">
+                {% if account.business_hours %}
+                <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    <span>{{ account.business_hours.days|join(', ') if account.business_hours.days else 'Not set' }} {{ account.business_hours.start }}-{{ account.business_hours.end }}</span>
+                </div>
+                {% endif %}
+                {% if account.services_supported %}
+                <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <i data-lucide="wrench" class="w-4 h-4"></i>
+                    <span>{{ account.services_supported|length }} services</span>
+                </div>
+                {% endif %}
+                {% if account.questions_or_unknowns %}
+                <div class="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    <span>{{ account.questions_or_unknowns|length }} questions</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2">
+                <button onclick="viewAccount('{{ account.account_id }}')" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    View Details
+                </button>
+                {% if account.has_v1 and account.has_v2 %}
+                <button onclick="viewDiff('{{ account.account_id }}')" class="px-4 py-2 rounded-lg gradient-primary text-white text-sm font-medium hover:shadow-lg transition-all">
+                    <i data-lucide="git-compare" class="w-4 h-4"></i>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-span-full glass rounded-2xl p-12 text-center">
+        <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+            <i data-lucide="building-2" class="w-10 h-10 text-slate-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">No accounts yet</h3>
+        <p class="text-slate-600 dark:text-slate-400 mb-4">Process transcripts to create account configurations</p>
+        <a href="/dashboard/batch" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg gradient-primary text-white font-medium shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all">
+            <i data-lucide="play" class="w-5 h-5"></i>
+            Start Batch Process
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Account Detail Modal -->
+<div id="account-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden animate-scale-in flex flex-col">
+        <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white" id="modal-title">Account Details</h3>
+            <button onclick="closeModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6">
+            <!-- Version Tabs -->
+            <div class="flex items-center gap-1 mb-6 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-fit">
+                <button onclick="showVersion('v1')" class="version-tab px-4 py-2 rounded-lg text-sm font-medium transition-all active bg-white dark:bg-slate-700 shadow-sm" data-version="v1">V1 Memo</button>
+                <button onclick="showVersion('v2')" class="version-tab px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 dark:text-slate-400" data-version="v2">V2 Memo</button>
+                <button onclick="showVersion('agent')" class="version-tab px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 dark:text-slate-400" data-version="agent">Agent Spec</button>
+            </div>
+
+            <div id="account-content" class="space-y-4">
+                <div class="skeleton h-32 rounded-xl"></div>
+                <div class="skeleton h-32 rounded-xl"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Diff Modal -->
+<div id="diff-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden animate-scale-in flex flex-col">
+        <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Version Comparison</h3>
+            <button onclick="closeDiffModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6">
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                        <span class="px-2 py-1 rounded bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-400 text-xs">V1</span>
+                        Demo Configuration
+                    </h4>
+                    <pre id="diff-v1" class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300 overflow-auto max-h-96"></pre>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                        <span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 text-xs">V2</span>
+                        Onboarding Configuration
+                    </h4>
+                    <pre id="diff-v2" class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300 overflow-auto max-h-96"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentAccount = null;
+let accountData = {};
+
+function refreshAccounts() {
+    location.reload();
+}
+
+async function viewAccount(accountId) {
+    document.getElementById('modal-title').textContent = accountId;
+    document.getElementById('account-modal').classList.remove('hidden');
+    document.getElementById('account-modal').classList.add('flex');
+
+    try {
+        const res = await apiCall(`/api/accounts/${accountId}`);
+        accountData = res;
+        currentAccount = accountId;
+        showVersion('v1');
+    } catch (err) {
+        showToast('Failed to load account: ' + err.message, 'danger');
+    }
+}
+
+function showVersion(version) {
+    document.querySelectorAll('.version-tab').forEach(tab => {
+        tab.classList.remove('active', 'bg-white', 'dark:bg-slate-700', 'shadow-sm');
+        tab.classList.add('text-slate-600', 'dark:text-slate-400');
+    });
+    document.querySelector(`.version-tab[data-version="${version}"]`).classList.add('active', 'bg-white', 'dark:bg-slate-700', 'shadow-sm');
+    document.querySelector(`.version-tab[data-version="${version}"]`).classList.remove('text-slate-600', 'dark:text-slate-400');
+
+    let content = '';
+    let data = null;
+
+    if (version === 'v1' && accountData.v1_memo) {
+        data = accountData.v1_memo;
+    } else if (version === 'v2' && accountData.v2_memo) {
+        data = accountData.v2_memo;
+    } else if (version === 'agent' && accountData.agent_spec) {
+        data = accountData.agent_spec;
+    }
+
+    if (data) {
+        content = `<pre class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300 overflow-auto">${JSON.stringify(data, null, 2)}</pre>`;
+    } else {
+        content = `
+            <div class="text-center py-12">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i data-lucide="file-x" class="w-8 h-8 text-slate-400"></i>
+                </div>
+                <p class="text-slate-600 dark:text-slate-400">No ${version.toUpperCase()} data available</p>
+            </div>
+        `;
+    }
+
+    document.getElementById('account-content').innerHTML = content;
+    lucide.createIcons();
+}
+
+function closeModal() {
+    document.getElementById('account-modal').classList.add('hidden');
+    document.getElementById('account-modal').classList.remove('flex');
+    currentAccount = null;
+    accountData = {};
+}
+
+async function viewDiff(accountId) {
+    document.getElementById('diff-modal').classList.remove('hidden');
+    document.getElementById('diff-modal').classList.add('flex');
+
+    try {
+        const res = await apiCall(`/api/accounts/${accountId}`);
+        document.getElementById('diff-v1').textContent = JSON.stringify(res.v1_memo || {}, null, 2);
+        document.getElementById('diff-v2').textContent = JSON.stringify(res.v2_memo || {}, null, 2);
+    } catch (err) {
+        showToast('Failed to load diff: ' + err.message, 'danger');
+    }
+}
+
+function closeDiffModal() {
+    document.getElementById('diff-modal').classList.add('hidden');
+    document.getElementById('diff-modal').classList.remove('flex');
+}
+
+document.getElementById('account-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'account-modal') closeModal();
+});
+
+document.getElementById('diff-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'diff-modal') closeDiffModal();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{
+  "tasks": [
+    {
+      "gid": "mock_sample_demo_v1_1",
+      "name": "Review Demo Config: sample_demo",
+      "notes": "## Demo Processing Complete\n**Account ID:** sample_demo\n**Version:** v1\n\n### Output Files\n- account_memo: `outputs\\accounts\\sample_demo\\v1\\account_memo.json`\n- agent_spec: `outputs\\accounts\\sample_demo\\v1\\agent_spec.json`\n\n### Next Steps\n- [ ] Review extracted data accuracy\n- [ ] Verify emergency contacts\n- [ ] Check business hours\n- [ ] Schedule onboarding call",
+      "project_gid": "mock_project_123",
+      "account_id": "sample_demo",
+      "version": "v1",
+      "task_type": "demo-review",
+      "created_at": "2026-03-04T19:58:05.316491",
+      "permalink_url": "https://app.asana.com/0/mock_project_123/mock_task",
+      "_mock": true,
+      "_would_send": {
+        "method": "POST",
+        "url": "https://app.asana.com/api/1.0/tasks",
+        "headers": {
+          "Authorization": "Bearer ASANA_TOKEN",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "data": {
+            "name": "Review Demo Config: sample_demo",
+            "notes": "## Demo Processing Complete\n**Account ID:** sample_demo\n**Version:** v1\n\n### Output Files\n- account_memo: `outputs\\accounts\\sample_demo\\v1\\account_memo.json`\n- agent_spec: `outputs\\accounts\\sample_demo\\v1\\agent_spec.json`\n\n### Next Steps\n- [ ] Review extracted data accuracy\n- [ ] Verify emergency contacts\n- [ ] Check business hours\n- [ ] Schedule onboarding call",
+            "projects": [
+              "mock_project_123"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "gid": "mock_sample_demo_v2_2",
+      "name": "V2 Ready for Review: sample_demo",
+      "notes": "## Onboarding Processing Complete\n**Account ID:** sample_demo\n**Version:** v2\n**Changes Applied:** 3\n\n### Output Files\n- account_memo: `outputs\\accounts\\sample_demo\\v2\\account_memo.json`\n- agent_spec: `outputs\\accounts\\sample_demo\\v2\\agent_spec.json`\n- changelog_json: `outputs\\accounts\\sample_demo\\v2\\changelog.json`\n- changelog_md: `outputs\\accounts\\sample_demo\\v2\\changelog.md`\n\n### Next Steps\n- [ ] Review changelog for accuracy\n- [ ] Verify system prompt changes\n- [ ] Test agent in Retell\n- [ ] Deploy to production",
+      "project_gid": "mock_project_123",
+      "account_id": "sample_demo",
+      "version": "v2",
+      "task_type": "v2-review",
+      "created_at": "2026-03-04T20:11:48.503908",
+      "permalink_url": "https://app.asana.com/0/mock_project_123/mock_task",
+      "_mock": true,
+      "_would_send": {
+        "method": "POST",
+        "url": "https://app.asana.com/api/1.0/tasks",
+        "headers": {
+          "Authorization": "Bearer ASANA_TOKEN",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "data": {
+            "name": "V2 Ready for Review: sample_demo",
+            "notes": "## Onboarding Processing Complete\n**Account ID:** sample_demo\n**Version:** v2\n**Changes Applied:** 3\n\n### Output Files\n- account_memo: `outputs\\accounts\\sample_demo\\v2\\account_memo.json`\n- agent_spec: `outputs\\accounts\\sample_demo\\v2\\agent_spec.json`\n- changelog_json: `outputs\\accounts\\sample_demo\\v2\\changelog.json`\n- changelog_md: `outputs\\accounts\\sample_demo\\v2\\changelog.md`\n\n### Next Steps\n- [ ] Review changelog for accuracy\n- [ ] Verify system prompt changes\n- [ ] Test agent in Retell\n- [ ] Deploy to production",
+            "projects": [
+              "mock_project_123"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "created": "2026-03-04T19:19:00.405408",
+    "updated": "2026-03-04T20:11:48.503908"
+  }
+}

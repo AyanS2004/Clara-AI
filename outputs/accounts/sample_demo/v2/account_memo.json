@@ -1,0 +1,84 @@
+{
+  "account_id": "sample_demo",
+  "company_name": "the onboarding call for ABC Fire Protection Services",
+  "business_hours": {
+    "days": [
+      "Monday",
+      "Friday"
+    ],
+    "start": "8:00 AM",
+    "end": "5:00 PM",
+    "timezone": "America/New_York"
+  },
+  "office_address": "123 Main Street, Springfield",
+  "services_supported": [
+    "fire protection",
+    "security",
+    "facility maintenance"
+  ],
+  "emergency_definition": [
+    "emergency",
+    "urgent",
+    "life safety",
+    "fire",
+    "alarm going off",
+    "immediate",
+    "gas leak",
+    "smoke"
+  ],
+  "emergency_routing_rules": {
+    "contacts": [
+      {
+        "name": "John",
+        "phone": "(555) 123-4567",
+        "email": null,
+        "role": null,
+        "order": 1
+      },
+      {
+        "name": null,
+        "phone": "(555) 987-6543",
+        "email": null,
+        "role": null,
+        "order": 2
+      },
+      {
+        "name": null,
+        "phone": "(555) 444-1234",
+        "role": null,
+        "order": 3,
+        "validated": true
+      }
+    ],
+    "order": [
+      "Contact 1: John",
+      "Contact 2: None",
+      "Contact 3: None"
+    ],
+    "fallback": "Leave detailed voicemail and assure callback within 30 minutes"
+  },
+  "non_emergency_routing_rules": {
+    "contacts": [],
+    "voicemail_enabled": true,
+    "callback_promise": "next business day"
+  },
+  "call_transfer_rules": {
+    "timeout_seconds": 30,
+    "retries": 2,
+    "failure_message": "I apologize, but I'm unable to connect you right now. I've taken your information and someone will call you back as soon as possible."
+  },
+  "integration_constraints": [],
+  "after_hours_flow_summary": "1. Greeting: \"Thank you for calling ABC Fire Protection Services. Our office is currently closed.\"\n2. Immediately ask: \"Is this an emergency situation?\"\n3. Define emergency if needed: \"emergency, urgent, life safety\"\n\nIF EMERGENCY:\n4a. Collect information urgently:\n    - Full name\n    - Callback phone number\n    - Service address\n    - Nature of emergency\n5a. Attempt to transfer to on-call technician\n6a. If transfer fails:\n    - \"I apologize, I couldn't reach our on-call technician immediately.\"\n    - \"I have all your information and someone will call you back within 30 minutes.\"\n    - \"Is there a safe place you can wait?\"\n\nIF NOT EMERGENCY:\n4b. Collect information:\n    - Full name\n    - Callback phone number\n    - Brief description of the need\n5b. Confirm: \"Someone will contact you during our next business day.\"\n\n7. Ask \"Is there anything else I can help you with?\"\n8. Thank the caller: \"Thank you for calling ABC Fire Protection Services. Stay safe!\"",
+  "office_hours_flow_summary": "1. Greeting: \"Thank you for calling ABC Fire Protection Services. How can I assist you today?\"\n2. Identify caller need and determine if it relates to fire protection, security, facility maintenance\n3. Collect caller information:\n   - Full name\n   - Callback phone number\n   - Brief description of the request\n4. Route the call:\n   - Service requests → Service department\n   - Billing questions → Office staff\n   - Emergency situations → Follow emergency protocol\n5. If transfer needed:\n   - Announce the transfer\n   - Attempt connection (30 second timeout)\n   - If no answer after 2 attempts, take a message\n6. Confirm next steps with caller\n7. Ask \"Is there anything else I can help you with today?\"\n8. Thank the caller and end: \"Thank you for calling ABC Fire Protection Services. Have a great day!\"",
+  "questions_or_unknowns": [],
+  "notes": "",
+  "version": "v2",
+  "created_at": "2026-03-04T19:58:05.299674",
+  "updated_at": "2026-03-04T20:11:48.491817",
+  "_metadata": {
+    "saved_at": "2026-03-04T20:11:48.493437",
+    "version": "v2",
+    "account_id": "sample_demo"
+  },
+  "previous_version": "v1"
+}

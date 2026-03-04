@@ -1,0 +1,291 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Run History - Clara AI{% endblock %}
+{% block page_title %}Run History{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="flex items-center justify-between mb-6 animate-slide-up">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Run History</h1>
+        <p class="text-slate-600 dark:text-slate-400">Pipeline execution history and analytics</p>
+    </div>
+    <button onclick="refreshRuns()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg gradient-primary text-white font-medium shadow-lg shadow-primary-500/25 transition-all btn-shine">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        Refresh
+    </button>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-1">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center">
+                <i data-lucide="play-circle" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-slate-900 dark:text-white" data-count-up="{{ summary.total }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Total Runs</p>
+            </div>
+        </div>
+    </div>
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-2">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-success flex items-center justify-center">
+                <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-emerald-500" data-count-up="{{ summary.successful }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Successful</p>
+            </div>
+        </div>
+    </div>
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-3">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-danger flex items-center justify-center">
+                <i data-lucide="x-circle" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-red-500" data-count-up="{{ summary.failed }}">0</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Failed</p>
+            </div>
+        </div>
+    </div>
+    <div class="card-hover glass rounded-2xl p-5 animate-slide-up stagger-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl gradient-info flex items-center justify-center">
+                <i data-lucide="timer" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-cyan-500">{{ "%.1f"|format(summary.avg_duration / 1000) }}s</p>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Avg Duration</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if latest_run %}
+<!-- Latest Run Details -->
+<div class="glass rounded-2xl overflow-hidden mb-6 animate-slide-up">
+    <div class="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl {% if latest_run.status == 'success' %}gradient-success{% elif latest_run.status == 'failed' %}gradient-danger{% else %}bg-amber-500{% endif %} flex items-center justify-center">
+                    <i data-lucide="{% if latest_run.status == 'success' %}check{% elif latest_run.status == 'failed' %}x{% else %}clock{% endif %}" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-slate-900 dark:text-white">Latest Run: <code class="text-primary-500">{{ latest_run.run_id }}</code></h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">{{ latest_run.pipeline }}</p>
+                </div>
+            </div>
+            <span class="px-4 py-2 rounded-full text-sm font-medium {% if latest_run.status == 'success' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400{% elif latest_run.status == 'failed' %}bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400{% else %}bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400{% endif %}">
+                {{ latest_run.status }}
+            </span>
+        </div>
+    </div>
+
+    <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="space-y-3">
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600 dark:text-slate-400">Started</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ latest_run.started_at[:19] }}</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600 dark:text-slate-400">Duration</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ "%.1f"|format(latest_run.total_duration_ms / 1000) }}s</span>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600 dark:text-slate-400">Total Accounts</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ latest_run.total_accounts }}</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600 dark:text-slate-400">Successful</span>
+                <span class="font-medium text-emerald-500">{{ latest_run.successful }}</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600 dark:text-slate-400">Failed</span>
+                <span class="font-medium text-red-500">{{ latest_run.failed }}</span>
+            </div>
+        </div>
+
+        {% if latest_run.total_accounts > 0 %}
+        <div>
+            <div class="flex items-center justify-between text-sm mb-2">
+                <span class="text-slate-600 dark:text-slate-400">Success Rate</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ (latest_run.successful / latest_run.total_accounts * 100)|round }}%</span>
+            </div>
+            <div class="h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full gradient-success transition-all duration-500" style="width: {{ (latest_run.successful / latest_run.total_accounts * 100)|round }}%"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if latest_run.accounts %}
+    <div class="border-t border-slate-200/50 dark:border-slate-700/50">
+        <div class="p-4 bg-slate-50/50 dark:bg-slate-800/30">
+            <h4 class="font-medium text-slate-900 dark:text-white mb-3">Account Results</h4>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">
+                            <th class="pb-2">Account</th>
+                            <th class="pb-2">Version</th>
+                            <th class="pb-2">Status</th>
+                            <th class="pb-2">Duration</th>
+                            <th class="pb-2">Questions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200/50 dark:divide-slate-700/50">
+                        {% for acc in latest_run.accounts %}
+                        <tr>
+                            <td class="py-2 font-medium text-slate-900 dark:text-white">{{ acc.account_id }}</td>
+                            <td class="py-2">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400">{{ acc.version }}</span>
+                            </td>
+                            <td class="py-2">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium {% if acc.status == 'success' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400{% else %}bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400{% endif %}">{{ acc.status }}</span>
+                            </td>
+                            <td class="py-2 text-sm text-slate-600 dark:text-slate-400">{{ "%.0f"|format(acc.duration_ms) }}ms</td>
+                            <td class="py-2 text-sm text-slate-600 dark:text-slate-400">{{ acc.questions_flagged }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if latest_run.errors %}
+    <div class="p-4 bg-red-50 dark:bg-red-500/10 border-t border-red-100 dark:border-red-500/20">
+        <h4 class="font-medium text-red-700 dark:text-red-400 mb-2 flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            Errors
+        </h4>
+        <ul class="space-y-1">
+            {% for error in latest_run.errors %}
+            <li class="text-sm text-red-600 dark:text-red-400">{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Run History Table -->
+<div class="glass rounded-2xl overflow-hidden animate-slide-up">
+    <div class="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
+        <h3 class="font-semibold text-slate-900 dark:text-white">All Runs</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-slate-50 dark:bg-slate-800/50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Run ID</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Pipeline</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Accounts</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Success/Failed</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Duration</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Started</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                {% for run in runs %}
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="px-6 py-4">
+                        <code class="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">{{ run.run_id }}</code>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{{ run.pipeline }}</td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium {% if run.status == 'success' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400{% elif run.status == 'failed' %}bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400{% else %}bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400{% endif %}">
+                            <span class="w-1.5 h-1.5 rounded-full {% if run.status == 'success' %}bg-emerald-500{% elif run.status == 'failed' %}bg-red-500{% else %}bg-amber-500{% endif %}"></span>
+                            {{ run.status }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-slate-900 dark:text-white">{{ run.total }}</td>
+                    <td class="px-6 py-4">
+                        <span class="text-sm">
+                            <span class="text-emerald-500 font-medium">{{ run.successful }}</span>
+                            <span class="text-slate-400 mx-1">/</span>
+                            <span class="text-red-500 font-medium">{{ run.failed }}</span>
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{{ "%.1f"|format(run.duration_ms / 1000) }}s</td>
+                    <td class="px-6 py-4 text-sm text-slate-500">{{ run.started_at[:16] }}</td>
+                    <td class="px-6 py-4">
+                        <button onclick="viewRun('{{ run.run_id }}')" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <i data-lucide="eye" class="w-4 h-4 text-slate-400"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="px-6 py-12 text-center">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-400">No runs recorded yet</p>
+                        <a href="/dashboard/batch" class="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-lg gradient-primary text-white text-sm font-medium">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            Start your first run
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Run Details Modal -->
+<div id="run-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 w-full max-w-2xl mx-4 animate-scale-in max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Run Details</h3>
+            <button onclick="closeModal()" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+            </button>
+        </div>
+        <div id="run-details">
+            <pre class="p-4 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300 overflow-auto max-h-96"></pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshRuns() {
+    location.reload();
+}
+
+async function viewRun(runId) {
+    const res = await apiCall(`/api/runs/${runId}`);
+    if (res.error) {
+        showToast(res.error, 'danger');
+        return;
+    }
+
+    document.getElementById('run-details').innerHTML = `
+        <pre class="p-4 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300 overflow-auto max-h-96">${JSON.stringify(res, null, 2)}</pre>
+    `;
+    document.getElementById('run-modal').classList.remove('hidden');
+    document.getElementById('run-modal').classList.add('flex');
+}
+
+function closeModal() {
+    document.getElementById('run-modal').classList.add('hidden');
+    document.getElementById('run-modal').classList.remove('flex');
+}
+
+document.getElementById('run-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'run-modal') closeModal();
+});
+</script>
+{% endblock %}

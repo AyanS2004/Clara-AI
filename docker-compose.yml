@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: clara-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=clara2024
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - GENERIC_TIMEZONE=America/New_York
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./data:/data
+      - ./outputs:/outputs
+      - ./scripts:/scripts
+    networks:
+      - clara-network
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: clara-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - clara-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Fallback Ollama without GPU (uncomment if no GPU available)
+  # ollama-cpu:
+  #   image: ollama/ollama:latest
+  #   container_name: clara-ollama-cpu
+  #   restart: unless-stopped
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   networks:
+  #     - clara-network
+
+volumes:
+  n8n_data:
+  ollama_data:
+
+networks:
+  clara-network:
+    driver: bridge

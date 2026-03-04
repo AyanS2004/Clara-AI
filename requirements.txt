@@ -1,0 +1,38 @@
+# Clara AI - Python Dependencies
+# Zero-cost automation pipeline for Retell AI agent configuration
+
+# Core
+python-dotenv>=1.0.0
+click>=8.1.0
+pydantic>=2.0.0
+
+# LLM Integration
+ollama>=0.1.0
+httpx>=0.25.0
+
+# Template Engine
+Jinja2>=3.1.0
+
+# Data Processing
+jsonschema>=4.0.0
+deepdiff>=6.0.0
+
+# File Handling
+watchdog>=3.0.0
+
+# API Server
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# Testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.0.0
+
+# Utilities
+python-dateutil>=2.8.0
+pytz>=2023.3
+
+# Optional: Audio Transcription (install separately)
+# pip install faster-whisper  # Recommended
+# pip install openai-whisper  # Alternative

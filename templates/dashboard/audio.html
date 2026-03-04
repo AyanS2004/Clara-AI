@@ -1,0 +1,665 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Audio Transcription - Clara AI{% endblock %}
+{% block page_title %}Audio Transcription{% endblock %}
+
+{% block extra_styles %}
+<style>
+    /* Audio Upload Zone */
+    .audio-upload-zone {
+        position: relative;
+        border: 2px dashed rgba(99, 102, 241, 0.3);
+        border-radius: 28px;
+        padding: 56px 32px;
+        text-align: center;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+        overflow: hidden;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.02) 0%, rgba(6, 182, 212, 0.02) 100%);
+    }
+    .audio-upload-zone::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+    .audio-upload-zone:hover {
+        border-color: rgba(16, 185, 129, 0.5);
+        transform: translateY(-4px);
+        box-shadow: 0 24px 48px -12px rgba(16, 185, 129, 0.2);
+    }
+    .audio-upload-zone:hover::before {
+        opacity: 1;
+    }
+    .audio-upload-zone.drag-over {
+        border-color: #10b981;
+        border-style: solid;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.08) 100%);
+        transform: scale(1.02);
+        box-shadow: 0 30px 60px -15px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Premium Waveform */
+    .waveform-container {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 4px;
+        height: 80px;
+        margin-bottom: 24px;
+    }
+    .waveform-bar {
+        width: 6px;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #10b981 0%, #06b6d4 100%);
+        transition: height 0.3s ease;
+        animation: waveformPulse 1.2s ease-in-out infinite;
+    }
+    .waveform-bar:nth-child(1) { height: 30%; animation-delay: 0s; }
+    .waveform-bar:nth-child(2) { height: 50%; animation-delay: 0.1s; }
+    .waveform-bar:nth-child(3) { height: 80%; animation-delay: 0.2s; }
+    .waveform-bar:nth-child(4) { height: 60%; animation-delay: 0.3s; }
+    .waveform-bar:nth-child(5) { height: 90%; animation-delay: 0.4s; }
+    .waveform-bar:nth-child(6) { height: 40%; animation-delay: 0.5s; }
+    .waveform-bar:nth-child(7) { height: 70%; animation-delay: 0.6s; }
+    .waveform-bar:nth-child(8) { height: 55%; animation-delay: 0.7s; }
+    .waveform-bar:nth-child(9) { height: 85%; animation-delay: 0.8s; }
+    .waveform-bar:nth-child(10) { height: 45%; animation-delay: 0.9s; }
+    .waveform-bar:nth-child(11) { height: 65%; animation-delay: 1.0s; }
+    .waveform-bar:nth-child(12) { height: 35%; animation-delay: 1.1s; }
+    @keyframes waveformPulse {
+        0%, 100% { transform: scaleY(1); opacity: 0.7; }
+        50% { transform: scaleY(1.3); opacity: 1; }
+    }
+
+    /* Audio Icon Animation */
+    .audio-icon-wrapper {
+        position: relative;
+        display: inline-flex;
+        margin-bottom: 20px;
+    }
+    .audio-icon-wrapper::before {
+        content: '';
+        position: absolute;
+        inset: -16px;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+        border-radius: 50%;
+        animation: float 6s ease-in-out infinite;
+    }
+    .audio-icon-wrapper::after {
+        content: '';
+        position: absolute;
+        inset: -32px;
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.05) 0%, transparent 70%);
+        animation: pulse 3s ease-in-out infinite;
+    }
+    .audio-icon {
+        position: relative;
+        z-index: 1;
+        width: 88px;
+        height: 88px;
+        border-radius: 28px;
+        background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 24px 48px -12px rgba(16, 185, 129, 0.5);
+        transition: transform 0.4s ease;
+    }
+    .audio-upload-zone:hover .audio-icon {
+        transform: translateY(-10px) scale(1.08);
+    }
+    .audio-upload-zone.drag-over .audio-icon {
+        transform: translateY(-16px) scale(1.12);
+    }
+
+    /* Settings Form */
+    .settings-group {
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.5);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .dark .settings-group {
+        background: rgba(30, 41, 59, 0.5);
+        border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Custom Select */
+    .custom-select {
+        position: relative;
+    }
+    .custom-select select {
+        appearance: none;
+        padding-right: 48px;
+    }
+    .custom-select::after {
+        content: '';
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 0;
+        height: 0;
+        border-left: 5px solid transparent;
+        border-right: 5px solid transparent;
+        border-top: 6px solid #64748b;
+        pointer-events: none;
+    }
+
+    /* Progress Orb */
+    .progress-orb {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .progress-orb::before {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        border: 3px solid transparent;
+        border-top-color: #10b981;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* History Card */
+    .history-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        transition: all 0.3s ease;
+        border-radius: 16px;
+    }
+    .history-card:hover {
+        background: rgba(16, 185, 129, 0.05);
+        transform: translateX(4px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 animate-slide-up">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900 dark:text-white mb-2">Audio Transcription</h1>
+        <p class="text-slate-600 dark:text-slate-400">Convert audio recordings to text with Whisper AI</p>
+    </div>
+    <div class="flex items-center gap-3">
+        <span class="px-5 py-2.5 rounded-full text-sm font-bold {% if whisper_available %}bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400{% else %}bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400{% endif %}">
+            <i data-lucide="{% if whisper_available %}check-circle{% else %}alert-circle{% endif %}" class="w-4 h-4 inline mr-1.5"></i>
+            {{ "Whisper Ready" if whisper_available else "Whisper Not Installed" }}
+        </span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- Left Column -->
+    <div class="lg:col-span-2 space-y-8">
+        {% if not whisper_available %}
+        <!-- Installation Alert -->
+        <div class="glass-card rounded-3xl p-6 border-l-4 border-amber-500 animate-slide-up">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/25 flex-shrink-0">
+                    <i data-lucide="alert-triangle" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 dark:text-white mb-1">Whisper is not installed</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Install the Whisper package to enable audio transcription:</p>
+                    <code class="block px-5 py-4 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-sm">
+                        pip install faster-whisper
+                    </code>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Audio Upload Zone -->
+        <div class="glass-card rounded-3xl p-8 animate-slide-up">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-12 h-12 rounded-2xl gradient-success flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                    <i data-lucide="music" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">Upload Audio</h3>
+                    <p class="text-sm text-slate-500">Drop your audio files here</p>
+                </div>
+            </div>
+
+            <div id="audio-drop-zone" class="audio-upload-zone {% if not whisper_available %}opacity-50 pointer-events-none{% endif %}"
+                 ondragover="handleAudioDragOver(event)"
+                 ondragleave="handleAudioDragLeave(event)"
+                 ondrop="handleAudioDrop(event)"
+                 onclick="document.getElementById('audio-file-input').click()">
+                <input type="file" id="audio-file-input" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.webm,.mp4" class="hidden" onchange="handleAudioSelect(event)">
+
+                <div class="waveform-container">
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                </div>
+
+                <h4 class="text-xl font-bold text-slate-900 dark:text-white mb-2 relative z-10">Drop audio files here</h4>
+                <p class="text-slate-500 mb-6 relative z-10">or click to browse</p>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 text-xs relative z-10">
+                    <span class="px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium">MP3</span>
+                    <span class="px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium">WAV</span>
+                    <span class="px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium">M4A</span>
+                    <span class="px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium">FLAC</span>
+                    <span class="px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium">OGG</span>
+                    <span class="px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium">WebM</span>
+                </div>
+            </div>
+
+            <!-- Selected Audio File -->
+            <div id="selected-audio" class="mt-6 hidden">
+                <div class="flex items-center gap-4 p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-cyan-50 dark:from-emerald-500/10 dark:to-cyan-500/10 border border-emerald-100 dark:border-emerald-500/20">
+                    <div class="w-14 h-14 rounded-2xl gradient-success flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                        <i data-lucide="file-audio" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p id="audio-file-name" class="font-bold text-slate-900 dark:text-white">filename.mp3</p>
+                        <p id="audio-file-size" class="text-sm text-emerald-600 dark:text-emerald-400">0 KB</p>
+                    </div>
+                    <button onclick="clearAudioFile()" class="p-3 hover:bg-white/50 dark:hover:bg-white/10 rounded-xl transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transcription Settings -->
+        <div class="glass-card rounded-3xl p-8 animate-slide-up stagger-1">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-12 h-12 rounded-2xl gradient-info flex items-center justify-center shadow-lg shadow-cyan-500/25">
+                    <i data-lucide="sliders" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">Transcription Settings</h3>
+                    <p class="text-sm text-slate-500">Configure the transcription process</p>
+                </div>
+            </div>
+
+            <form id="transcribe-form" onsubmit="transcribeFile(event)">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="settings-group">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Audio File Path</label>
+                        <div class="relative">
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
+                                <i data-lucide="file-audio" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                            </div>
+                            <input type="text" id="audio-path" placeholder="path/to/audio.mp3"
+                                class="w-full pl-16 pr-4 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all">
+                        </div>
+                    </div>
+                    <div class="settings-group">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Output Directory</label>
+                        <div class="relative">
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-500/20 flex items-center justify-center">
+                                <i data-lucide="folder" class="w-5 h-5 text-cyan-600 dark:text-cyan-400"></i>
+                            </div>
+                            <input type="text" id="output-dir" value="data/transcripts"
+                                class="w-full pl-16 pr-4 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="settings-group">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Model Size</label>
+                        <div class="custom-select">
+                            <select id="model-size" class="w-full px-5 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                                <option value="tiny">Tiny - Fastest, least accurate</option>
+                                <option value="base" selected>Base - Balanced</option>
+                                <option value="small">Small - Better quality</option>
+                                <option value="medium">Medium - High quality</option>
+                                <option value="large">Large - Best quality, slowest</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="settings-group">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Language</label>
+                        <div class="custom-select">
+                            <select id="language" class="w-full px-5 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                                <option value="en" selected>English</option>
+                                <option value="es">Spanish</option>
+                                <option value="fr">French</option>
+                                <option value="de">German</option>
+                                <option value="it">Italian</option>
+                                <option value="pt">Portuguese</option>
+                                <option value="ja">Japanese</option>
+                                <option value="zh">Chinese</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="transcribe-btn" {% if not whisper_available %}disabled{% endif %}
+                    class="w-full inline-flex items-center justify-center gap-3 px-8 py-5 rounded-2xl gradient-success text-white font-bold text-lg shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 transition-all hover:scale-[1.02] btn-glow disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+                    <i data-lucide="mic" class="w-6 h-6"></i>
+                    Start Transcription
+                </button>
+            </form>
+        </div>
+
+        <!-- Transcription Progress -->
+        <div id="transcription-progress" class="glass-card rounded-3xl p-8 hidden animate-slide-up">
+            <div class="flex flex-col items-center text-center">
+                <div class="progress-orb mb-6">
+                    <div class="w-14 h-14 rounded-2xl gradient-success flex items-center justify-center">
+                        <i data-lucide="mic" class="w-7 h-7 text-white animate-pulse"></i>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Transcribing Audio</h3>
+                <p id="transcribe-status" class="text-slate-500 mb-6">Processing your audio file...</p>
+
+                <div class="waveform-container w-full max-w-md">
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                    <div class="waveform-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transcription Result -->
+        <div id="transcription-result" class="glass-card rounded-3xl overflow-hidden hidden animate-slide-up">
+            <div class="p-6 border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-emerald-50/50 to-cyan-50/50 dark:from-emerald-500/5 dark:to-cyan-500/5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl gradient-success flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                            <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Transcription Complete</h3>
+                            <p class="text-sm text-slate-500">Your audio has been converted to text</p>
+                        </div>
+                    </div>
+                    <button onclick="copyTranscript()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        Copy
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <textarea id="transcript-output" rows="10" readonly
+                    class="w-full px-5 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white font-mono resize-none"></textarea>
+                <div class="mt-4 flex items-center gap-2 text-sm text-slate-500">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    Saved to: <code id="output-path" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono">-</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="space-y-8">
+        <!-- Batch Transcription -->
+        <div class="glass-card rounded-3xl p-6 animate-slide-up stagger-2">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-11 h-11 rounded-xl gradient-purple flex items-center justify-center shadow-lg shadow-purple-500/25">
+                    <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Batch Transcription</h3>
+                    <p class="text-xs text-slate-500">Process multiple files</p>
+                </div>
+            </div>
+
+            <form id="batch-transcribe-form" onsubmit="batchTranscribe(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Audio Directory</label>
+                    <input type="text" id="batch-input-dir" placeholder="path/to/audio/folder"
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Output Directory</label>
+                    <input type="text" id="batch-output-dir" value="data/transcripts"
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <select id="batch-model-size" class="px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white">
+                        <option value="tiny">Tiny</option>
+                        <option value="base" selected>Base</option>
+                        <option value="small">Small</option>
+                    </select>
+                    <select id="batch-language" class="px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white">
+                        <option value="en" selected>English</option>
+                        <option value="es">Spanish</option>
+                        <option value="fr">French</option>
+                    </select>
+                </div>
+                <button type="submit" id="batch-transcribe-btn" {% if not whisper_available %}disabled{% endif %}
+                    class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl gradient-purple text-white font-semibold hover:opacity-90 transition-all shadow-lg shadow-purple-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+                    <i data-lucide="play" class="w-5 h-5"></i>
+                    Start Batch
+                </button>
+            </form>
+        </div>
+
+        <!-- Recent Transcriptions -->
+        <div class="glass-card rounded-3xl overflow-hidden animate-slide-up stagger-3">
+            <div class="p-5 border-b border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-primary-500"></i>
+                    Recent
+                </h3>
+                <button onclick="refreshHistory()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-slate-400"></i>
+                </button>
+            </div>
+            <div class="divide-y divide-slate-200/50 dark:divide-slate-700/50 max-h-80 overflow-y-auto">
+                {% for item in transcription_history %}
+                <div class="history-card">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-100 to-cyan-100 dark:from-emerald-500/20 dark:to-cyan-500/20 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="file-audio" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium text-slate-900 dark:text-white truncate text-sm">{{ item.input.split('/')[-1].split('\\')[-1] }}</p>
+                        <p class="text-xs text-slate-500">{{ item.length }} characters</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Done</span>
+                </div>
+                {% else %}
+                <div class="p-10 text-center">
+                    <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                        <i data-lucide="mic-off" class="w-7 h-7 text-slate-400"></i>
+                    </div>
+                    <p class="text-slate-500 font-medium">No transcriptions yet</p>
+                    <p class="text-xs text-slate-400 mt-1">Upload audio to get started</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if transcription_summary %}
+            <div class="p-5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200/50 dark:border-slate-700/50">
+                <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Last Batch</p>
+                <div class="flex items-center gap-4 text-sm">
+                    <span class="font-bold text-slate-900 dark:text-white">{{ transcription_summary.total }}</span>
+                    <span class="text-emerald-600 dark:text-emerald-400">{{ transcription_summary.processed|length }} done</span>
+                    <span class="text-red-600 dark:text-red-400">{{ transcription_summary.failed|length }} failed</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedAudioFile = null;
+
+function handleAudioDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('audio-drop-zone').classList.add('drag-over');
+}
+
+function handleAudioDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('audio-drop-zone').classList.remove('drag-over');
+}
+
+function handleAudioDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('audio-drop-zone').classList.remove('drag-over');
+
+    const files = [...e.dataTransfer.files];
+    if (files.length > 0) {
+        setAudioFile(files[0]);
+    }
+}
+
+function handleAudioSelect(e) {
+    if (e.target.files.length > 0) {
+        setAudioFile(e.target.files[0]);
+    }
+}
+
+function setAudioFile(file) {
+    selectedAudioFile = file;
+    document.getElementById('selected-audio').classList.remove('hidden');
+    document.getElementById('audio-file-name').textContent = file.name;
+    document.getElementById('audio-file-size').textContent = formatFileSize(file.size);
+    document.getElementById('audio-path').value = file.name;
+    showToast('Audio file selected', 'success');
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function clearAudioFile() {
+    selectedAudioFile = null;
+    document.getElementById('selected-audio').classList.add('hidden');
+    document.getElementById('audio-path').value = '';
+    document.getElementById('audio-file-input').value = '';
+}
+
+async function transcribeFile(e) {
+    e.preventDefault();
+
+    const audioPath = document.getElementById('audio-path').value;
+    const outputDir = document.getElementById('output-dir').value;
+    const modelSize = document.getElementById('model-size').value;
+    const language = document.getElementById('language').value;
+
+    if (!audioPath) {
+        showToast('Please select an audio file', 'warning');
+        return;
+    }
+
+    document.getElementById('transcribe-btn').disabled = true;
+    document.getElementById('transcription-progress').classList.remove('hidden');
+    document.getElementById('transcription-result').classList.add('hidden');
+
+    try {
+        const res = await apiCall('/api/transcribe', 'POST', {
+            audio_path: audioPath,
+            output_dir: outputDir,
+            model_size: modelSize,
+            language: language
+        });
+
+        if (res.error) {
+            showToast(res.error, 'danger');
+        } else {
+            document.getElementById('transcript-output').value = res.transcript;
+            document.getElementById('output-path').textContent = res.output_file;
+            document.getElementById('transcription-result').classList.remove('hidden');
+            showToast('Transcription complete!', 'success');
+        }
+    } catch (err) {
+        showToast('Transcription failed: ' + err.message, 'danger');
+    } finally {
+        document.getElementById('transcribe-btn').disabled = false;
+        document.getElementById('transcription-progress').classList.add('hidden');
+    }
+}
+
+async function batchTranscribe(e) {
+    e.preventDefault();
+
+    const inputDir = document.getElementById('batch-input-dir').value;
+    const outputDir = document.getElementById('batch-output-dir').value;
+    const modelSize = document.getElementById('batch-model-size').value;
+    const language = document.getElementById('batch-language').value;
+
+    if (!inputDir) {
+        showToast('Please specify an input directory', 'warning');
+        return;
+    }
+
+    document.getElementById('batch-transcribe-btn').disabled = true;
+    document.getElementById('transcription-progress').classList.remove('hidden');
+
+    try {
+        const res = await apiCall('/api/transcribe-batch', 'POST', {
+            input_dir: inputDir,
+            output_dir: outputDir,
+            model_size: modelSize,
+            language: language
+        });
+
+        if (res.error) {
+            showToast(res.error, 'danger');
+        } else {
+            showToast(`Batch complete: ${res.processed.length} files transcribed, ${res.failed.length} failed`, 'success');
+            refreshHistory();
+        }
+    } catch (err) {
+        showToast('Batch transcription failed: ' + err.message, 'danger');
+    } finally {
+        document.getElementById('batch-transcribe-btn').disabled = false;
+        document.getElementById('transcription-progress').classList.add('hidden');
+    }
+}
+
+function copyTranscript() {
+    const textarea = document.getElementById('transcript-output');
+    textarea.select();
+    navigator.clipboard.writeText(textarea.value);
+    showToast('Transcript copied to clipboard', 'success');
+}
+
+function refreshHistory() {
+    location.reload();
+}
+</script>
+{% endblock %}

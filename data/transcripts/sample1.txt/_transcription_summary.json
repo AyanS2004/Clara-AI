@@ -1,0 +1,14 @@
+{
+  "processed": [
+    {
+      "input": "data\\audio\\audio1975518882.m4a",
+      "output": "data\\transcripts\\sample1.txt\\audio1975518882.txt",
+      "length": 18585
+    }
+  ],
+  "failed": [],
+  "total": 1,
+  "started_at": "2026-03-04T13:23:45.378385",
+  "completed_at": "2026-03-04T13:29:12.280014",
+  "success": true
+}

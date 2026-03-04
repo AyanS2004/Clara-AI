@@ -1,0 +1,248 @@
+{
+  "name": "Clara AI - Onboarding to V2 Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "clara-onboarding-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/process-onboarding",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { transcript_path: $json.query.transcript_path, account_id: $json.query.account_id } }}"
+      },
+      "id": "process-onboarding-api",
+      "name": "Process Onboarding Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-success",
+      "name": "Check Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Onboarding Processing Complete!\n\n**Account ID:** {{ $json.account_id }}\n**Version:** {{ $json.version }}\n**Changes Applied:** {{ $json.changes_count }}\n\n### Output Files\n- Account Memo: {{ $json.output_files.account_memo }}\n- Agent Spec: {{ $json.output_files.agent_spec }}\n- Changelog: {{ $json.output_files.changelog_md }}\n\n### Questions Resolved\n{{ ($json.questions_resolved || []).join('\\n- ') || 'None' }}\n\n### Remaining Questions\n{{ ($json.new_questions || []).join('\\n- ') || 'None' }}",
+        "displayName": "Success Notification"
+      },
+      "id": "success-note",
+      "name": "Success Summary",
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "content": "## Onboarding Processing Failed!\n\n**Error:** {{ $json.error || 'Unknown error' }}\n\nPlease verify:\n1. Account ID exists with v1 configuration\n2. Transcript file is accessible\n3. Transcript format is valid",
+        "displayName": "Error Notification"
+      },
+      "id": "error-note",
+      "name": "Error Summary",
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [850, 400]
+    },
+    {
+      "parameters": {
+        "operation": "list",
+        "filters": {
+          "path": "/data/transcripts/onboarding"
+        }
+      },
+      "id": "list-onboarding-files",
+      "name": "List Onboarding Files",
+      "type": "n8n-nodes-base.files",
+      "typeVersion": 1,
+      "position": [250, 500],
+      "disabled": true,
+      "notesInFlow": true,
+      "notes": "Enable for batch processing of onboarding files"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Match onboarding files to account IDs\nconst items = $input.all();\nconst results = [];\n\n// This would typically query the file store for available accounts\n// For now, we extract account ID from filename\nfor (const item of items) {\n  const filename = item.json.filename || '';\n  \n  // Try to extract account ID from filename\n  // Expected format: onboarding_<account_id>.txt or <account_id>_onboarding.txt\n  let accountId = null;\n  \n  const patterns = [\n    /onboarding_(.+?)\\./,\n    /(.+?)_onboarding\\./,\n    /^(.+?)\\./\n  ];\n  \n  for (const pattern of patterns) {\n    const match = filename.match(pattern);\n    if (match) {\n      accountId = match[1].toLowerCase().replace(/[^a-z0-9_]/g, '_');\n      break;\n    }\n  }\n  \n  if (accountId) {\n    results.push({\n      json: {\n        transcript_path: item.json.path,\n        account_id: accountId,\n        filename: filename\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "id": "match-accounts",
+      "name": "Match to Accounts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 500],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/YOUR_REPO/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: 'Clara: V2 Ready - ' + $json.account_id, body: '## Agent V2 Configuration Complete\\n\\n**Account:** ' + $json.account_id + '\\n**Changes:** ' + $json.changes_count + '\\n\\n### Questions Resolved\\n' + ($json.questions_resolved || []).map(q => '- ' + q).join('\\n') + '\\n\\n### Remaining Questions\\n' + ($json.new_questions || []).map(q => '- ' + q).join('\\n') + '\\n\\n---\\nReview the changelog and deploy when ready.', labels: ['clara-ai', 'v2-ready'] }) }}"
+      },
+      "id": "create-github-issue",
+      "name": "Create Review Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1050, 100],
+      "disabled": true,
+      "notesInFlow": true,
+      "notes": "Enable and configure GitHub credentials to create review issues"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Generate v1 vs v2 diff summary\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const data = item.json;\n  \n  // Read changelog if available\n  const changelogPath = data.output_files?.changelog_json;\n  let changelog = null;\n  \n  if (changelogPath) {\n    try {\n      const fs = require('fs');\n      changelog = JSON.parse(fs.readFileSync(changelogPath, 'utf-8'));\n    } catch (err) {\n      // Changelog not readable\n    }\n  }\n  \n  results.push({\n    json: {\n      ...data,\n      changelog_summary: changelog?.summary || 'No changelog available',\n      impact: changelog?.impact_assessment || {}\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "generate-diff-summary",
+      "name": "Generate Diff Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 200]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "title": "={{ 'Clara: V2 Review - ' + $json.account_id }}",
+        "additionalFields": {
+          "notes": "={{ 'Agent v2 ready for review\\n\\nChanges: ' + $json.changes_count + '\\n\\n' + $json.changelog_summary }}"
+        }
+      },
+      "id": "create-review-task",
+      "name": "Create Review Task",
+      "type": "n8n-nodes-base.asana",
+      "typeVersion": 1,
+      "position": [1050, 300],
+      "disabled": true,
+      "notesInFlow": true,
+      "notes": "Enable and configure Asana credentials for task tracking"
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Process Onboarding Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Onboarding Transcript": {
+      "main": [
+        [
+          {
+            "node": "Check Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Success": {
+      "main": [
+        [
+          {
+            "node": "Success Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success Summary": {
+      "main": [
+        [
+          {
+            "node": "Generate Diff Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Diff Summary": {
+      "main": [
+        [
+          {
+            "node": "Create GitHub Issue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Review Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Onboarding Files": {
+      "main": [
+        [
+          {
+            "node": "Match to Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match to Accounts": {
+      "main": [
+        [
+          {
+            "node": "Process Onboarding Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "clara-ai-local"
+  },
+  "tags": [
+    {
+      "name": "clara-ai"
+    },
+    {
+      "name": "pipeline-b"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+Onboarding Call Transcript - ABC Fire Protection Services
+Date: January 22, 2024
+Duration: 25 minutes
+
+---
+
+Onboarding Specialist: Hi! This is the onboarding call for ABC Fire Protection Services. I have the preliminary configuration from your demo call. Let's go through and confirm everything.
+
+Customer: Sounds good. I'm ready.
+
+Onboarding Specialist: First, let me confirm the company name. We have "ABC Fire Protection Services" - is that correct?
+
+Customer: Actually, our full legal name is "ABC Fire Protection Services, LLC" but for the phone greeting, just "ABC Fire Protection" is fine.
+
+Onboarding Specialist: Perfect. And your business hours - we have Monday through Friday, 8 AM to 5 PM Eastern. Still accurate?
+
+Customer: Yes, that's right. Oh, but I should mention - we're closed on major holidays. New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving, and Christmas.
+
+Onboarding Specialist: Good catch. I'll note those holiday closures. Now, for emergency contacts - we have John Smith at 555-123-4567 as primary and Sarah Johnson at 555-987-6543 as backup. Still correct?
+
+Customer: John's number is right. Actually, can you add his email too? It's jsmith@abcfire.com. Sometimes he's in a loud environment and a text or email helps. Sarah's info is good, and her email is sjohnson@abcfire.com.
+
+Onboarding Specialist: Added. Now, the emergency definitions - we have fire alarm activation, sprinkler leak or discharge, and complete system failure. Anything to add?
+
+Customer: Yes, a couple things. Gas leaks near fire suppression equipment should be treated as emergency. Also, if someone reports smoke or actual fire, even if they've already called 911, we want to know immediately.
+
+Onboarding Specialist: Makes sense. Those are added. Now, I want to clarify the call transfer process. How many times should Clara try to reach John before going to Sarah?
+
+Customer: Try John twice, wait about 20-30 seconds between attempts. If he doesn't answer after two tries, go to Sarah. Same thing - two attempts.
+
+Onboarding Specialist: And if neither answers?
+
+Customer: Take a detailed message. Get their name, callback number, the address where the issue is, and exactly what's happening. Tell them someone will call back within 30 minutes, and we'll actually get a text notification so we can respond quickly.
+
+Onboarding Specialist: Perfect. You mentioned priority accounts in the demo - Springfield General Hospital and Riverside Mall. Can you give me more details?
+
+Customer: Right. So Springfield General Hospital, their main number is 555-444-1234 and they should always be treated as priority. Ask for the facilities manager on duty. Riverside Mall is 555-444-5678, ask for property management. We also have City Hall as a priority account - 555-444-9999.
+
+Onboarding Specialist: Got it. All added as priority accounts. Now, for regular business hours calls - what's the typical flow?
+
+Customer: Answer, ask how we can help, get their name and number first thing, then find out what they need. For service calls, ask if it's existing system service or new installation. For inspections, get the property address. For quotes, get the property type and size if they know it.
+
+Onboarding Specialist: And can Clara schedule appointments directly?
+
+Customer: Not yet - we need to upgrade our scheduling system first. For now, just take the information and tell them we'll call back within 2 hours during business hours to confirm an appointment.
+
+Onboarding Specialist: Understood. Any other special instructions?
+
+Customer: One more thing - if anyone asks about billing or invoice questions, those go to Sarah even during business hours. She handles all the accounting.
+
+Onboarding Specialist: Perfect. I think we have everything we need. Let me summarize the changes from your demo configuration...
+
+Customer: Great, let's hear it.
+
+---
+
+Changes from Demo:
+1. Company greeting name confirmed: "ABC Fire Protection"
+2. Holiday schedule added
+3. Email addresses added for emergency contacts
+4. Additional emergency definitions: gas leaks, smoke/fire reports
+5. Call transfer protocol clarified: 2 attempts each, 20-30 second wait
+6. Callback promise: 30 minutes for emergencies
+7. Three priority accounts with contact numbers
+8. Business hours call flow detailed
+9. Scheduling limitation noted (take info, callback within 2 hours)
+10. Billing questions route to Sarah

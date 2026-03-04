@@ -1,0 +1,51 @@
+Demo Call Transcript - ABC Fire Protection Services
+Date: January 15, 2024
+Duration: 12 minutes
+
+---
+
+Sales Rep: Good morning! Thank you for your interest in Clara Answers. Can you tell me a bit about your company?
+
+Customer: Sure. We're ABC Fire Protection Services. We've been in business for about 15 years now, serving the greater Springfield area. We do fire alarm systems, sprinkler installations, inspections, and emergency repairs.
+
+Sales Rep: Great! And what are your typical business hours?
+
+Customer: We're open Monday through Friday, 8 AM to 5 PM Eastern Time. But you know how it is in this business - emergencies don't wait for business hours.
+
+Sales Rep: Absolutely. Speaking of emergencies, how do you currently handle after-hours calls?
+
+Customer: Right now it's a mess, honestly. We have an answering service, but they don't really understand our business. They can't tell the difference between someone calling about a fire alarm going off versus someone who just wants to schedule an inspection for next month.
+
+Sales Rep: I hear that a lot. So what would you consider an emergency that needs immediate attention?
+
+Customer: Well, definitely any active fire alarm situation. If a sprinkler head is leaking or has discharged, that's an emergency. If a system is completely down and they have no fire protection, that's urgent too. Basically anything that affects life safety or could cause significant property damage.
+
+Sales Rep: That makes sense. And for those emergency situations, who should the call go to?
+
+Customer: Our lead technician John Smith handles most of the after-hours emergencies. His cell is 555-123-4567. If he doesn't answer, Sarah Johnson is our backup at 555-987-6543. She's our office manager but she knows how to dispatch if needed.
+
+Sales Rep: Perfect. And for non-emergency calls that come in after hours?
+
+Customer: Those can wait until the next business day. Just need to make sure we capture their name, phone number, and what they need so we can call them back.
+
+Sales Rep: Understood. Where's your office located?
+
+Customer: We're at 123 Main Street, Springfield, Illinois, 62701. But honestly, we service a pretty wide area - about a 50 mile radius.
+
+Sales Rep: Got it. Any other special instructions we should know about?
+
+Customer: Let me think... Oh, one thing - we have a few big commercial accounts that have priority. If someone mentions they're calling from Springfield General Hospital or the Riverside Mall, those calls should be treated as high priority even during business hours.
+
+Sales Rep: Good to know. We'll make sure Clara handles those appropriately.
+
+Customer: That sounds great. I'm excited to try this out.
+
+Sales Rep: Wonderful! We'll get you set up and have Clara ready for a test run soon.
+
+---
+
+Notes:
+- Clear emergency definitions established
+- Two-tier on-call system in place
+- Priority accounts mentioned but not fully detailed
+- Service area mentioned but exact boundaries unclear

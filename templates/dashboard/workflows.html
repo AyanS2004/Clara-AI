@@ -1,0 +1,730 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Workflows - Clara AI{% endblock %}
+{% block page_title %}Workflows{% endblock %}
+
+{% block extra_styles %}
+<style>
+    /* Workflow Canvas - Premium Grid */
+    .workflow-canvas {
+        position: relative;
+        background:
+            linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+            linear-gradient(rgba(99, 102, 241, 0.015) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(99, 102, 241, 0.015) 1px, transparent 1px);
+        background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+        background-position: -1px -1px;
+        min-height: 100%;
+        border-radius: 0 0 1rem 1rem;
+        overflow: hidden;
+    }
+    .dark .workflow-canvas {
+        background:
+            linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+            linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+        background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+    }
+    .workflow-canvas.connecting {
+        cursor: crosshair;
+    }
+
+    /* Workflow Nodes - Glassmorphism */
+    .workflow-node {
+        position: absolute;
+        min-width: 220px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 16px;
+        box-shadow:
+            0 4px 24px -4px rgba(0, 0, 0, 0.12),
+            0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+        cursor: move;
+        user-select: none;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 10;
+    }
+    .dark .workflow-node {
+        background: rgba(30, 41, 59, 0.95);
+        box-shadow:
+            0 4px 24px -4px rgba(0, 0, 0, 0.4),
+            0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    }
+    .workflow-node:hover {
+        transform: translateY(-6px) scale(1.02);
+        box-shadow:
+            0 24px 48px -12px rgba(0, 0, 0, 0.18),
+            0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+    .workflow-node.selected {
+        transform: translateY(-4px);
+        box-shadow:
+            0 24px 48px -12px rgba(99, 102, 241, 0.25),
+            0 0 0 3px rgba(99, 102, 241, 0.5),
+            0 0 40px -8px rgba(99, 102, 241, 0.3);
+    }
+    .workflow-node.dragging {
+        opacity: 0.9;
+        transform: scale(1.05);
+        z-index: 1000;
+        cursor: grabbing;
+    }
+
+    /* Node Header */
+    .node-header {
+        padding: 14px 18px;
+        border-radius: 16px 16px 0 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+        font-size: 14px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    .node-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+    }
+    .node-header .icon-wrapper {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+    }
+    .node-header span {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Node Body */
+    .node-body {
+        padding: 14px 18px;
+        font-size: 12px;
+        color: #64748b;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    .dark .node-body {
+        color: #94a3b8;
+        border-top-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Node Types with vibrant gradients */
+    .node-webhook .node-header { background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 50%, #7c3aed 100%); }
+    .node-http .node-header { background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #2563eb 100%); }
+    .node-code .node-header { background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #059669 100%); }
+    .node-condition .node-header { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%); }
+    .node-notification .node-header { background: linear-gradient(135deg, #ec4899 0%, #f472b6 50%, #db2777 100%); }
+    .node-task .node-header { background: linear-gradient(135deg, #06b6d4 0%, #22d3ee 50%, #0891b2 100%); }
+
+    /* Connection Ports - Enhanced */
+    .node-port {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: white;
+        border: 3px solid;
+        cursor: crosshair;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 20;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .node-port:hover {
+        transform: scale(1.5);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+    .node-port.input {
+        left: -9px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-color: #6366f1;
+    }
+    .node-port.input:hover {
+        transform: translateY(-50%) scale(1.5);
+        background: #6366f1;
+        box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+    }
+    .node-port.output {
+        right: -9px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-color: #10b981;
+    }
+    .node-port.output:hover {
+        transform: translateY(-50%) scale(1.5);
+        background: #10b981;
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+    }
+
+    /* SVG Connections - Gradient */
+    .connection-line {
+        fill: none;
+        stroke: url(#connection-gradient);
+        stroke-width: 3;
+        stroke-linecap: round;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        filter: drop-shadow(0 2px 4px rgba(99, 102, 241, 0.2));
+    }
+    .connection-line:hover {
+        stroke-width: 5;
+        filter: drop-shadow(0 4px 12px rgba(99, 102, 241, 0.4));
+    }
+
+    /* Palette Nodes - Premium Cards */
+    .palette-node {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        border: 2px solid transparent;
+        border-radius: 14px;
+        cursor: grab;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .dark .palette-node {
+        background: rgba(30, 41, 59, 0.8);
+    }
+    .palette-node::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, transparent 50%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    .palette-node:hover {
+        transform: translateX(8px) scale(1.02);
+        border-color: rgba(99, 102, 241, 0.3);
+        box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.15);
+    }
+    .palette-node:hover::before {
+        opacity: 1;
+    }
+    .palette-node:active, .palette-node.dragging {
+        cursor: grabbing;
+        transform: scale(0.98);
+        opacity: 0.7;
+    }
+    .palette-node .icon-wrapper {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Canvas Controls - Floating Panel */
+    .canvas-controls {
+        position: absolute;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 6px;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 18px;
+        box-shadow:
+            0 10px 40px -10px rgba(0, 0, 0, 0.15),
+            0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+        z-index: 50;
+    }
+    .dark .canvas-controls {
+        background: rgba(30, 41, 59, 0.95);
+    }
+    .canvas-controls button {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        background: transparent;
+        border: none;
+        color: #64748b;
+        cursor: pointer;
+    }
+    .canvas-controls button:hover {
+        background: rgba(99, 102, 241, 0.1);
+        color: #6366f1;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State - Animated */
+    .canvas-empty-state {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        pointer-events: none;
+    }
+    .canvas-empty-state .icon-wrapper {
+        width: 88px;
+        height: 88px;
+        margin: 0 auto 24px;
+        border-radius: 28px;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: float 6s ease-in-out infinite;
+        box-shadow: 0 20px 40px -20px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Minimap - Premium */
+    .minimap {
+        position: absolute;
+        bottom: 24px;
+        right: 24px;
+        width: 180px;
+        height: 120px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+        z-index: 40;
+    }
+    .dark .minimap {
+        background: rgba(30, 41, 59, 0.95);
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Config Panel - Slide-out */
+    .config-panel {
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .config-panel.hidden {
+        transform: translateX(100%);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* Template Cards */
+    .template-card {
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.03) 0%, rgba(168, 85, 247, 0.03) 100%);
+        border-radius: 14px;
+        border: 1px solid rgba(99, 102, 241, 0.1);
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .template-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(99, 102, 241, 0.3);
+        box-shadow: 0 16px 32px -8px rgba(99, 102, 241, 0.2);
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, rgba(168, 85, 247, 0.06) 100%);
+    }
+
+    /* Node animations */
+    @keyframes nodeEnter {
+        from { opacity: 0; transform: scale(0.8) translateY(20px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .node-enter {
+        animation: nodeEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 animate-slide-up">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900 dark:text-white mb-2">Workflow Builder</h1>
+        <p class="text-slate-600 dark:text-slate-400">Design automation workflows with visual drag-and-drop</p>
+    </div>
+    <div class="flex items-center gap-3">
+        <button onclick="importWorkflow()" class="flex items-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-all hover:scale-105 shadow-sm">
+            <i data-lucide="upload" class="w-5 h-5"></i>
+            <span>Import</span>
+        </button>
+        <button onclick="exportWorkflow()" class="flex items-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-all hover:scale-105 shadow-sm">
+            <i data-lucide="download" class="w-5 h-5"></i>
+            <span>Export</span>
+        </button>
+        <button onclick="saveWorkflow()" class="flex items-center gap-2 px-6 py-3 rounded-xl gradient-primary text-white font-semibold hover:opacity-90 transition-all hover:scale-105 shadow-lg shadow-primary-500/30 btn-glow">
+            <i data-lucide="save" class="w-5 h-5"></i>
+            <span>Save Workflow</span>
+        </button>
+    </div>
+</div>
+
+<div class="grid grid-cols-12 gap-6" style="height: calc(100vh - 240px);">
+    <!-- Left Sidebar - Node Palette -->
+    <div class="col-span-12 lg:col-span-3 space-y-6 overflow-y-auto">
+        <!-- Node Palette -->
+        <div class="glass-card rounded-2xl p-5 animate-slide-up">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-11 h-11 rounded-xl gradient-purple flex items-center justify-center shadow-lg shadow-purple-500/25">
+                    <i data-lucide="boxes" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Node Palette</h3>
+                    <p class="text-xs text-slate-500">Drag nodes to canvas</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <div class="palette-node" draggable="true" data-node-type="webhook">
+                    <div class="icon-wrapper" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);">
+                        <i data-lucide="webhook" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-sm">Webhook Trigger</p>
+                        <p class="text-xs text-slate-500">Start from HTTP request</p>
+                    </div>
+                </div>
+
+                <div class="palette-node" draggable="true" data-node-type="http">
+                    <div class="icon-wrapper" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);">
+                        <i data-lucide="globe" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-sm">HTTP Request</p>
+                        <p class="text-xs text-slate-500">Make API calls</p>
+                    </div>
+                </div>
+
+                <div class="palette-node" draggable="true" data-node-type="code">
+                    <div class="icon-wrapper" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                        <i data-lucide="code-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-sm">Code</p>
+                        <p class="text-xs text-slate-500">Transform data</p>
+                    </div>
+                </div>
+
+                <div class="palette-node" draggable="true" data-node-type="condition">
+                    <div class="icon-wrapper" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                        <i data-lucide="git-branch" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-sm">Condition</p>
+                        <p class="text-xs text-slate-500">Branch logic</p>
+                    </div>
+                </div>
+
+                <div class="palette-node" draggable="true" data-node-type="notification">
+                    <div class="icon-wrapper" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-sm">Notification</p>
+                        <p class="text-xs text-slate-500">Send alerts</p>
+                    </div>
+                </div>
+
+                <div class="palette-node" draggable="true" data-node-type="task">
+                    <div class="icon-wrapper" style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);">
+                        <i data-lucide="check-square" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-sm">Create Task</p>
+                        <p class="text-xs text-slate-500">Track work items</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Templates -->
+        <div class="glass-card rounded-2xl p-5 animate-slide-up stagger-2">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-11 h-11 rounded-xl gradient-info flex items-center justify-center shadow-lg shadow-cyan-500/25">
+                    <i data-lucide="layout-template" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Templates</h3>
+                    <p class="text-xs text-slate-500">Quick start workflows</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="loadTemplate('demo-to-v1')" class="template-card w-full text-left group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center">
+                            <i data-lucide="file-audio" class="w-5 h-5 text-violet-600 dark:text-violet-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-900 dark:text-white text-sm group-hover:text-primary-600 transition-colors">Demo to V1</p>
+                            <p class="text-xs text-slate-500">Process demo transcripts</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button onclick="loadTemplate('onboarding-to-v2')" class="template-card w-full text-left group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 flex items-center justify-center">
+                            <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-900 dark:text-white text-sm group-hover:text-primary-600 transition-colors">Onboarding to V2</p>
+                            <p class="text-xs text-slate-500">Update agent configs</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button onclick="loadTemplate('batch-process')" class="template-card w-full text-left group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 flex items-center justify-center">
+                            <i data-lucide="layers" class="w-5 h-5 text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-900 dark:text-white text-sm group-hover:text-primary-600 transition-colors">Batch Process</p>
+                            <p class="text-xs text-slate-500">Process multiple files</p>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Canvas -->
+    <div class="col-span-12 lg:col-span-9 relative">
+        <div class="glass-card rounded-2xl overflow-hidden h-full flex flex-col animate-slide-up stagger-1">
+            <!-- Canvas Toolbar -->
+            <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200/50 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/50">
+                <div class="flex items-center gap-4">
+                    <span class="text-sm font-medium text-slate-600 dark:text-slate-400">
+                        <span id="node-count" class="font-bold text-primary-600">0</span> nodes
+                    </span>
+                    <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                    <span class="text-sm font-medium text-slate-600 dark:text-slate-400">
+                        <span id="connection-count" class="font-bold text-emerald-600">0</span> connections
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="deleteSelected()" class="p-2.5 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all" title="Delete selected (Del)">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="duplicateSelected()" class="p-2.5 rounded-xl text-slate-500 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all" title="Duplicate">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                    <span class="w-px h-5 bg-slate-200 dark:bg-slate-700"></span>
+                    <button onclick="clearCanvas()" class="p-2.5 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all" title="Clear all">
+                        <i data-lucide="eraser" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas -->
+            <div id="workflow-canvas" class="workflow-canvas flex-1 relative">
+                <!-- SVG for connections -->
+                <svg id="connections-svg" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 5;">
+                    <defs>
+                        <linearGradient id="connection-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#6366f1" />
+                            <stop offset="100%" style="stop-color:#10b981" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+
+                <!-- Nodes container -->
+                <div id="nodes-container" class="absolute inset-0" style="z-index: 10;"></div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="canvas-empty-state">
+                    <div class="icon-wrapper">
+                        <i data-lucide="workflow" class="w-10 h-10 text-primary-500"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Start Building</h3>
+                    <p class="text-slate-500 dark:text-slate-400 mb-5">Drag nodes from the palette<br>or select a template</p>
+                    <div class="flex items-center justify-center gap-3 text-xs text-slate-400">
+                        <div class="flex items-center gap-1.5">
+                            <kbd class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-semibold">Del</kbd>
+                            <span>remove</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <kbd class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-semibold">Esc</kbd>
+                            <span>deselect</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Controls -->
+                <div class="canvas-controls">
+                    <button onclick="zoomIn()" title="Zoom in">
+                        <i data-lucide="zoom-in" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="zoomOut()" title="Zoom out">
+                        <i data-lucide="zoom-out" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="resetZoom()" title="Reset view">
+                        <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                    </button>
+                    <span class="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></span>
+                    <button onclick="centerNodes()" title="Center nodes">
+                        <i data-lucide="crosshair" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Minimap -->
+                <div class="minimap" id="minimap">
+                    <canvas id="minimap-canvas" width="180" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Config Panel (Slide-out) -->
+<div id="config-panel" class="config-panel hidden fixed top-0 right-0 w-96 h-full glass-card shadow-2xl z-50 border-l border-slate-200/50 dark:border-slate-700/50">
+    <div class="flex items-center justify-between p-5 border-b border-slate-200/50 dark:border-slate-700/50">
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg">Node Configuration</h3>
+        <button onclick="closeConfigPanel()" class="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+    <div id="config-content" class="p-5 overflow-y-auto" style="max-height: calc(100vh - 80px);"></div>
+</div>
+
+<!-- Import Modal -->
+<div id="import-modal" class="hidden fixed inset-0 z-50 items-center justify-center">
+    <div class="absolute inset-0 bg-black/60 modal-backdrop" onclick="closeImportModal()"></div>
+    <div class="relative w-full max-w-2xl glass-card rounded-3xl shadow-2xl m-4 animate-scale-in">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200/50 dark:border-slate-700/50">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center shadow-lg shadow-primary-500/30">
+                    <i data-lucide="upload" class="w-7 h-7 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-xl">Import Workflow</h3>
+                    <p class="text-sm text-slate-500">Paste n8n JSON or workflow configuration</p>
+                </div>
+            </div>
+            <button onclick="closeImportModal()" class="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="p-6">
+            <textarea id="import-json" rows="12" class="w-full px-5 py-4 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-sm border-0 focus:ring-2 focus:ring-primary-500 placeholder-slate-600" placeholder='{"nodes": [...], "connections": {...}}'></textarea>
+        </div>
+        <div class="flex justify-end gap-3 p-6 border-t border-slate-200/50 dark:border-slate-700/50">
+            <button onclick="closeImportModal()" class="px-6 py-3 rounded-xl text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                Cancel
+            </button>
+            <button onclick="doImport()" class="px-6 py-3 rounded-xl gradient-primary text-white font-semibold hover:opacity-90 transition-all shadow-lg shadow-primary-500/30">
+                Import Workflow
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/workflow-builder.js"></script>
+<script>
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        initWorkflowBuilder();
+        updateStats();
+    });
+
+    // Update node/connection counts
+    function updateStats() {
+        const nodeCount = document.getElementById('nodes-container').children.length;
+        const connCount = typeof connections !== 'undefined' ? connections.length : 0;
+        document.getElementById('node-count').textContent = nodeCount;
+        document.getElementById('connection-count').textContent = connCount;
+    }
+
+    // Override save to update stats
+    const originalSave = typeof saveWorkflowToStorage !== 'undefined' ? saveWorkflowToStorage : function(){};
+    saveWorkflowToStorage = function() {
+        if (typeof originalSave === 'function') originalSave();
+        updateStats();
+    };
+
+    // Clear canvas
+    function clearCanvas() {
+        if (confirm('Clear all nodes and connections?')) {
+            nodes = [];
+            connections = [];
+            document.getElementById('nodes-container').innerHTML = '';
+            document.getElementById('connections-svg').innerHTML = `
+                <defs>
+                    <linearGradient id="connection-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:#6366f1" />
+                        <stop offset="100%" style="stop-color:#10b981" />
+                    </linearGradient>
+                </defs>
+            `;
+            updateEmptyState();
+            saveWorkflowToStorage();
+            updateStats();
+            showToast('Canvas cleared', 'info');
+        }
+    }
+
+    // Center nodes in viewport
+    function centerNodes() {
+        if (typeof nodes === 'undefined' || nodes.length === 0) return;
+
+        const canvas = document.getElementById('workflow-canvas');
+        const canvasRect = canvas.getBoundingClientRect();
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        nodes.forEach(n => {
+            minX = Math.min(minX, n.x);
+            minY = Math.min(minY, n.y);
+            maxX = Math.max(maxX, n.x + 220);
+            maxY = Math.max(maxY, n.y + 80);
+        });
+
+        const centerX = (minX + maxX) / 2;
+        const centerY = (minY + maxY) / 2;
+        const canvasCenterX = canvasRect.width / 2;
+        const canvasCenterY = canvasRect.height / 2;
+
+        const offsetX = canvasCenterX - centerX;
+        const offsetY = canvasCenterY - centerY;
+
+        nodes.forEach(n => {
+            n.x += offsetX;
+            n.y += offsetY;
+            const el = document.getElementById(n.id);
+            if (el) {
+                el.style.left = `${n.x}px`;
+                el.style.top = `${n.y}px`;
+            }
+        });
+
+        updateConnections();
+        saveWorkflowToStorage();
+        showToast('Nodes centered', 'success');
+    }
+</script>
+{% endblock %}
